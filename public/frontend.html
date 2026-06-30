@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Share Black - WiFi File & Text Transfer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #121212;
+            color: #fff;
+            padding: 20px;
+        }
+        h2, h3 {
+            color: #f39c12;
+        }
+        input, button {
+            padding: 10px;
+            margin: 10px;
+            border: none;
+            border-radius: 5px;
+        }
+        input {
+            width: 80%;
+            max-width: 300px;
+        }
+        button {
+            background-color: #f39c12;
+            color: #fff;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #e67e22;
+        }
+        #files a {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        #files a:hover {
+            text-decoration: underline;
+        }
+        .container {
+            max-width: 500px;
+            margin: auto;
+            padding: 20px;
+            background-color: #1e1e1e;
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(255, 255, 255, 0.1);
+        }
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 10px;
+            background: #222;
+            margin: 5px 0;
+            border-radius: 5px;
+        }
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            padding: 5px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+        }
+        .delete-btn:hover {
+            background: #c0392b;
+        }
+        .refresh-btn {
+            margin-top: 20px;
+            display: block;
+            padding: 10px;
+            background-color: #27ae60;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .refresh-btn:hover {
+            background-color: #2ecc71;
+        }
+        /* Responsive Design */
+        @media (max-width: 600px) {
+            input {
+                width: 100%;
+            }
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="refresh-btn" onclick="location.reload();">🔄 Refresh Page</button>
+
+        <h2>Send a Message</h2>
+        <input type="text" id="message" placeholder="Enter message">
+        <button onclick="sendMessage()">Send</button>
+        <h3>Messages:</h3>
+        <div id="messages"></div>
+
+        <h2>Upload a File</h2>
+        <input type="file" id="file">
+        <button onclick="uploadFile()">Upload</button>
+        <h3>Files:</h3>
+        <ol id="files"></ol> <!-- Ordered List for Files -->
+
+        <!-- Refresh Button -->
+    </div>
+
+    <script>
+        async function sendMessage() {
+            const text = document.getElementById('message').value;
+            await fetch('/send-message', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text })
+            });
+            loadMessages();
+        }
+
+        async function loadMessages() {
+            const res = await fetch('/messages');
+            const messages = await res.json();
+            document.getElementById('messages').innerHTML = messages.join('<br>');
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('file');
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            await fetch('/upload', {
+                method: 'POST',
+                body: formData
+            });
+            loadFiles();
+        }
+
+        async function loadFiles() {
+            const res = await fetch('/files');
+            const files = await res.json();
+            const filesList = document.getElementById('files');
+            filesList.innerHTML = "";
+
+            files.reverse().forEach(file => {
+                const fileName = file.split('/').pop();
+                const li = document.createElement('li');
+                li.className = "file-item";
+                li.innerHTML = `
+                    <a href="${file}" target="_blank">${fileName}</a>
+                    <button class="delete-btn" onclick="deleteFile('${fileName}')">🗑️ Delete</button>
+                `;
+                filesList.appendChild(li);
+            });
+        }
+
+        async function deleteFile(fileName) {
+            if (!confirm("Are you sure you want to delete this file?")) return;
+            await fetch(`/delete/${fileName}`, { method: 'DELETE' });
+            loadFiles();
+        }
+
+        loadMessages();
+        loadFiles();
+    </script>
+</body>
+</html>
